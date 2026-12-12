@@ -1,0 +1,15 @@
+.env
+.env.local
+.deploy-state.json
+node_modules/
+.wrangler/
+__pycache__/
+*.pyc
+.chrome-profile/
+browser/
+
+# 실제 개인 데이터 — 저장소에 올리지 않는다
+calendar-seed.json
+scripts/calendar-seed.sql
+*.local.json
+.DS_Store

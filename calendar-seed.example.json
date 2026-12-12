@@ -1,0 +1,44 @@
+{
+  "_설명": "scripts/seed_calendar.py 가 읽는 캘린더 내보내기 형식 예시(가짜 일정). calendar-seed.json 으로 복사해 쓰세요. 실제 파일은 저장소에 올리지 않습니다.",
+  "ok": true,
+  "code": "ok",
+  "message": "calendar.events",
+  "data": {
+    "events": [
+      {
+        "event_id": "example-0001",
+        "title": "치과 정기검진",
+        "start": "2027-01-12T10:00:00+09:00",
+        "end": "2027-01-12T11:00:00+09:00",
+        "all_day": false,
+        "calendar": "기본",
+        "location": "예시치과의원"
+      },
+      {
+        "event_id": "example-0002",
+        "title": "친구 생일",
+        "start": "2027-01-20T00:00:00+09:00",
+        "end": "2027-01-20T23:59:59+09:00",
+        "all_day": true,
+        "calendar": "기본"
+      },
+      {
+        "event_id": "example-0003",
+        "title": "주말 여행",
+        "start": "2027-02-06T15:00:00+09:00",
+        "end": "2027-02-08T11:00:00+09:00",
+        "all_day": false,
+        "calendar": "기본",
+        "location": "예시 숙소"
+      },
+      {
+        "event_id": "example-0004",
+        "title": "카드 결제일",
+        "start": "2027-02-15T09:00:00+09:00",
+        "end": "2027-02-15T09:30:00+09:00",
+        "all_day": false,
+        "calendar": "기본"
+      }
+    ]
+  }
+}

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5faff">
+  <meta name="color-scheme" content="light">
+  <script src="/theme-boot.js?v=32"></script>
+  <meta name="description" content="피클이·뮤즈와 노이님이 바로 말을 거는 비서톡 채팅방">
+  <meta name="robots" content="noindex, nofollow">
+  <title>비서톡</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="비서톡">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Poor+Story&display=swap">
+  <!-- 2026-12-12 v32 — "비서톡 배경은 안바꼇네" : 기본(크림) 바탕을 `노이 캘린더`처럼
+       하늘색(#f5faff) → 크림(#fffdf7) 파스텔 톤으로 바꿨다(분홍 없음). 카드·경계·그림자도 회청색으로 맞춤.
+       2026-12-11 v29 — "글씨체 하나 더 추가하고 배경색도 두개더 추가해 좀 여러색으로" :
+       얇은 손글씨 '여린 고운밤체'(카페24 고운밤)를 앱이 직접 들고 있는 /fonts/ 파일로 더해 글씨체 12종,
+       배경 테마는 맑은 '레몬'과 물빛 '아쿠아'를 더해 15종(390px 에서 5개씩 세 줄)이 됐다. 분홍 계열은 없다.
+       v28 — 두꺼운 통통 주아체(Jua)를 목록과 구글폰트 요청에서 뺐다.
+       앱이 들고 있는 웹폰트 3종(나눔스퀘어라운드·스위트체·프리텐다드)은 app.css 의 @font-face 가
+       라이트(Light) 판 /fonts/ 파일로 불러온다(CDN 이 막혀도 그대로 보임). -->
+  <link rel="stylesheet" href="/app.css?v=32">
+</head>
+<body>
+  <!-- 🔒 암호 잠금 화면 — 켜져 있으면 채팅 내용을 가린 채 가장 먼저 뜬다(html.locked 로 첫 페인트 전부터 보임) -->
+  <div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="암호 잠금">
+    <div class="lock-card">
+      <div class="lock-heart" aria-hidden="true">🔒</div>
+      <h1 class="lock-app">비서톡</h1>
+      <p class="lock-sub" id="lockSub">4자리 암호를 눌러 주세요</p>
+      <div class="lock-dots" id="lockDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="lock-msg" id="lockMsg" role="status" aria-live="polite"></p>
+      <div class="lock-pad" id="lockPad">
+        <button class="lock-key" type="button" data-key="1" aria-label="1">1</button>
+        <button class="lock-key" type="button" data-key="2" aria-label="2">2</button>
+        <button class="lock-key" type="button" data-key="3" aria-label="3">3</button>
+        <button class="lock-key" type="button" data-key="4" aria-label="4">4</button>
+        <button class="lock-key" type="button" data-key="5" aria-label="5">5</button>
+        <button class="lock-key" type="button" data-key="6" aria-label="6">6</button>
+        <button class="lock-key" type="button" data-key="7" aria-label="7">7</button>
+        <button class="lock-key" type="button" data-key="8" aria-label="8">8</button>
+        <button class="lock-key" type="button" data-key="9" aria-label="9">9</button>
+        <span class="lock-key ghost" aria-hidden="true"></span>
+        <button class="lock-key" type="button" data-key="0" aria-label="0">0</button>
+        <button class="lock-key del" type="button" data-key="del" aria-label="지우기">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="title-wrap">
+          <!-- 🏡 왼쪽 위 방 그림 — 모양·크기·위치는 그대로, 누르면 방 관리 메뉴가 열린다 -->
+          <button class="title-badge" id="roomMenuBtn" type="button" aria-expanded="false" aria-controls="roomMenu" aria-label="방 관리 메뉴 (대화 초기화 · 회의 주제 삭제)" title="방 관리">🏡</button>
+          <h1 class="title">비서톡</h1>
+        </div>
+        <div class="header-actions">
+          <!-- 🤝 에이전트 방 ↔ 💬 비서톡 — 기존 헤더 모양을 그대로 두고 버튼 하나만 더한다 -->
+          <button class="btn-chip" id="roomSwitch" type="button" aria-label="에이전트 방 열기" title="에이전트 방 (피클 + 메타 뮤즈 자동 회의)">🤝</button>
+          <button class="btn-chip" id="searchToggle" type="button" aria-expanded="false" aria-controls="searchBar" aria-label="대화 검색" title="대화 검색">🔍</button>
+          <button class="btn-chip menu-btn" id="drawerToggle" type="button" aria-expanded="false" aria-controls="drawer" aria-label="톡서랍 열기" title="톡서랍">☰</button>
+        </div>
+      </div>
+
+      <!-- 대화 검색 — 헤더 안 얇은 바 · 말풍선으로 바로 이동 -->
+      <div class="searchbar" id="searchBar" hidden>
+        <span class="sb-icon" aria-hidden="true">🔍</span>
+        <input id="searchInput" type="search" class="sb-input" placeholder="언제 무슨 얘기 했는지 (12.10 · 어제 · 링크)" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="대화 검색어">
+        <span class="sb-count" id="searchCount" aria-live="polite"></span>
+        <button class="sb-btn sb-iconbtn" id="searchCalBtn" type="button" aria-label="달력으로 검색" aria-expanded="false">📅</button>
+        <button class="sb-btn sb-iconbtn" id="searchWhoBtn" type="button" aria-label="보낸 사람으로 검색" aria-expanded="false">👤</button>
+        <button class="sb-btn" id="searchPrev" type="button" aria-label="이전 결과">▲</button>
+        <button class="sb-btn" id="searchNext" type="button" aria-label="다음 결과">▼</button>
+        <button class="sb-btn sb-close" id="searchClose" type="button" aria-label="검색 닫기">✕</button>
+
+        <!-- 달력으로 검색 -->
+        <div class="sb-panel" id="sbCalPanel" hidden>
+          <div class="sbc-head">
+            <button class="sbc-nav" id="sbcPrev" type="button" aria-label="이전 달">‹</button>
+            <span class="sbc-title" id="sbcTitle">2026년 12월</span>
+            <button class="sbc-nav" id="sbcNext" type="button" aria-label="다음 달">›</button>
+          </div>
+          <div class="sbc-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+          <div class="sbc-grid" id="sbcGrid"></div>
+          <p class="sbc-hint">말풍선이 있는 날은 색이 칠해져요. 날짜를 누르면 그날 첫 대화로 이동해요.</p>
+        </div>
+
+        <!-- 보낸 사람으로 검색 -->
+        <div class="sb-panel sb-who" id="sbWhoPanel" hidden>
+          <div class="sbw-title">누가 한 말만 볼까요?</div>
+          <div class="sbw-row" id="sbWhoRow"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="chat-scroll" id="chatScroll">
+      <section class="lounge-card" id="loungeCard">
+        <div class="lounge-head">
+          <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>실시간 대화 중</span>
+          <span class="sync-label" id="syncStatus">불러오는 중…</span>
+        </div>
+        <div class="scene-box">
+          <picture>
+            <source srcset="/assets/meeting-room.webp" type="image/webp">
+            <img class="scene-img" src="/assets/meeting-room.png" alt="비서톡 라운지" width="960" height="960" fetchpriority="high">
+          </picture>
+        </div>
+        <div class="members-row" id="membersRow"></div>
+        <div class="roles-panel" id="rolesPanel" hidden></div>
+      </section>
+
+      <main class="chat-list" id="chatList" aria-live="polite">
+        <div class="empty-state">대화를 불러오는 중…</div>
+      </main>
+
+      <!-- 🤝 에이전트 방 — 피클 AI·메타 뮤즈가 4·6·8턴으로 주고받는 자동 회의 -->
+      <section class="agent-room" id="agentRoom" hidden aria-label="에이전트 채팅방">
+        <div class="ar-card">
+          <div class="ar-head">
+            <span class="ar-title">🤝 에이전트 방</span>
+            <span class="ar-live" id="arLive">대기 중</span>
+          </div>
+          <p class="ar-desc">주제를 던지면 <b>메타 뮤즈</b>가 기획을 열고 <b>피클 AI</b>가 실행을 확인해요. 턴마다 답이 도착해요(보통 1~5분).</p>
+          <div class="ar-people">
+            <span class="ar-person muse"><i aria-hidden="true"></i>메타 뮤즈</span>
+            <span class="ar-person pickle"><i aria-hidden="true"></i>피클 AI</span>
+          </div>
+        </div>
+        <div class="agent-list" id="agentList" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="composer">
+      <!-- 🤝 에이전트 방 전용 — 1회 질문 / 자동 회의(4·6·8턴) + 상태줄 -->
+      <div class="agent-controls" id="agentControls" hidden>
+        <div class="ac-tabs" role="tablist" aria-label="질문 방식">
+          <button class="ac-tab active" type="button" role="tab" data-agentmode="single" aria-selected="true">💬 1회 질문</button>
+          <button class="ac-tab" type="button" role="tab" data-agentmode="meeting" aria-selected="false">🤝 자동 회의</button>
+        </div>
+        <div class="ac-turns" id="acTurns" role="radiogroup" aria-label="회의 턴 수" hidden>
+          <button class="ac-pill active" type="button" role="radio" data-turns="4" aria-checked="true">4턴</button>
+          <button class="ac-pill" type="button" role="radio" data-turns="6" aria-checked="false">6턴</button>
+          <button class="ac-pill" type="button" role="radio" data-turns="8" aria-checked="false">8턴</button>
+        </div>
+        <p class="ac-status" id="acStatus" aria-live="polite">다음 답변을 기다려요</p>
+      </div>
+
+      <!-- ☑️ 말풍선 선택 삭제 — 아래 입력창 자리에 뜨는 선택 바(2026-12-11 v30)
+           고른 말풍선은 바로 지우지 않고 🗑️ 휴지통으로 옮겨요. -->
+      <div class="select-bar" id="selectBar" hidden aria-live="polite">
+        <div class="sel-head">
+          <strong class="sel-count" id="selCount">0개 선택</strong>
+          <span class="sel-hint" id="selHint">말풍선을 눌러 골라요</span>
+        </div>
+        <div class="sel-acts">
+          <button class="sel-act" id="selAll" type="button">전체 선택</button>
+          <button class="sel-act ghost" id="selCancel" type="button">취소</button>
+          <button class="sel-act danger" id="selDelete" type="button" disabled>선택 삭제</button>
+        </div>
+        <div class="sel-confirm" id="selConfirm" hidden>
+          <p class="sel-confirm-text" id="selConfirmText">선택한 말풍선을 휴지통으로 옮길까요?</p>
+          <div class="sel-confirm-btns">
+            <button class="sel-act ghost" id="selConfirmNo" type="button">취소</button>
+            <button class="sel-act danger" id="selConfirmYes" type="button">지우기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- @를 치면 잠깐 뜨는 멘션 자동완성 -->
+      <div class="mention-pop" id="mentionPop" hidden></div>
+
+      <!-- 붙인 사진·영상 미리보기 -->
+      <div class="attach-preview" id="attachPreview" hidden>
+        <div class="ap-thumb" id="apThumb" aria-hidden="true"></div>
+        <div class="ap-meta">
+          <span class="ap-name" id="apName"></span>
+          <span class="ap-size" id="apSize"></span>
+        </div>
+        <button class="ap-remove" id="apRemove" type="button" aria-label="첨부 빼기">✕</button>
+      </div>
+
+      <!-- ＋ 메뉴 — 사진 · 영상 · 새 안건 -->
+      <div class="attach-menu" id="attachMenu" hidden role="menu" aria-label="첨부 메뉴">
+        <button class="am-item" type="button" data-act="photo" role="menuitem"><span class="am-emoji">🖼️</span>사진</button>
+        <button class="am-item" type="button" data-act="video" role="menuitem"><span class="am-emoji">🎬</span>영상</button>
+        <button class="am-item" type="button" data-act="agenda" role="menuitem"><span class="am-emoji">📌</span>새 안건</button>
+      </div>
+
+      <div class="composer-row">
+        <button class="plus-btn" id="newAgendaBtn" type="button" aria-label="사진·영상·새 안건" aria-expanded="false" title="사진 · 영상 · 새 안건">＋</button>
+        <textarea id="chatInput" rows="1" maxlength="2000" placeholder="노이님, 무슨 이야기 할까요?" enterkeyhint="send" autocomplete="off" spellcheck="false" aria-label="메시지 입력"></textarea>
+        <button class="send-btn" id="sendBtn" type="button" aria-label="전송">전송</button>
+      </div>
+      <input type="file" id="photoInput" class="file-input" accept="image/*" aria-label="사진 고르기">
+      <input type="file" id="videoInput" class="file-input" accept="video/*" aria-label="영상 고르기">
+      <p class="composer-hint" id="composerHint" hidden></p>
+    </div>
+  </div>
+
+  <!-- ☰ 톡서랍 — 누가 있고 무엇을 보냈는지 한눈에 -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-labelledby="drawerTitle" aria-hidden="true" hidden>
+    <div class="drawer-head">
+      <button class="drawer-back" id="drawerClose" type="button" aria-label="닫기">‹</button>
+      <div class="drawer-title-wrap">
+        <span class="drawer-room-icon" aria-hidden="true">🏡</span>
+        <div class="drawer-title-text">
+          <h2 class="drawer-title" id="drawerTitle">비서톡</h2>
+          <span class="drawer-sub">소소 (피클) · 비비 (뮤즈)</span>
+        </div>
+      </div>
+      <button class="drawer-back drawer-gear" id="settingsBtn" type="button" aria-label="채팅방 설정" title="채팅방 설정">⚙️</button>
+    </div>
+
+    <section class="dr-card">
+      <h3 class="dr-card-title">모아보기</h3>
+
+      <button class="dr-row" id="drawerMediaRow" type="button">
+        <span class="dr-ico photo">🖼️</span>
+        <span class="dr-label">사진/동영상</span>
+        <span class="dr-count" id="drawerMediaCount">0</span>
+        <span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <div class="dr-strip" id="drawerMediaStrip"></div>
+
+      <button class="dr-row" id="drawerLinkRow" type="button">
+        <span class="dr-ico link">🔗</span>
+        <span class="dr-label">링크</span>
+        <span class="dr-count" id="drawerLinkCount">0</span>
+        <span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <div class="dr-list" id="drawerLinkList"></div>
+
+      <button class="dr-row" id="drawerAgendaRow" type="button">
+        <span class="dr-ico agenda">📌</span>
+        <span class="dr-label">안건</span>
+        <span class="dr-count" id="drawerAgendaCount">0</span>
+        <span class="dr-arrow" aria-hidden="true">›</span>
+      </button>
+      <div class="dr-list" id="drawerAgendaList"></div>
+    </section>
+
+    <section class="dr-card dr-cal">
+      <div class="drc-head">
+        <h3 class="dr-card-title">일정 달력</h3>
+        <button class="drc-more" id="drcMore" type="button">전체 보기 ↗</button>
+      </div>
+      <div class="drc-month">
+        <button class="drc-nav" id="drcPrev" type="button" aria-label="이전 달">‹</button>
+        <span class="drc-title" id="drcTitle">2026년 12월</span>
+        <button class="drc-nav" id="drcNext" type="button" aria-label="다음 달">›</button>
+      </div>
+      <div class="drc-dow" aria-hidden="true"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+      <div class="drc-grid" id="drcGrid"></div>
+      <p class="drc-hint">날짜를 누르면 그날 일정이 큰 달력으로 열려요.</p>
+    </section>
+
+    <section class="dr-card">
+      <h3 class="dr-card-title">대화상대 <strong>3</strong>명</h3>
+      <div class="dr-people" id="drawerPeople"></div>
+    </section>
+
+    <div class="drawer-foot">
+      <a class="drawer-link" id="drawerDocLink" href="https://docs.google.com/document/d/YOUR_DOC_ID/edit" target="_blank" rel="noopener">📄 Google Docs 회의실 문서</a>
+      <button class="drawer-refresh" id="drawerRefresh" type="button">↻ 새로고침</button>
+      <button class="drawer-refresh drawer-key" id="drawerKeyBtn" type="button">🔑 Gemini 키 설정</button>
+      <p class="drawer-hint" id="drawerHint">2026.12.10 시작 · 안건이 있을 때만 모이는 방</p>
+    </div>
+  </aside>
+
+  <!-- 📅 일정 달력 -->
+  <div class="cal-backdrop" id="calBackdrop" hidden></div>
+  <section class="cal-sheet" id="calSheet" aria-labelledby="calTitle" hidden>
+    <div class="cal-head">
+      <button class="cal-nav" id="calPrev" type="button" aria-label="이전 달">‹</button>
+      <h2 class="cal-title" id="calTitle">2026년 12월</h2>
+      <button class="cal-nav" id="calNext" type="button" aria-label="다음 달">›</button>
+      <button class="cal-close" id="calClose" type="button" aria-label="달력 닫기">✕</button>
+    </div>
+    <div class="cal-tools">
+      <button class="cal-today-btn" id="calTodayBtn" type="button">오늘</button>
+      <span class="cal-source" id="calSource">노이 캘린더</span>
+    </div>
+    <div class="cal-dow" aria-hidden="true">
+      <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-detail">
+      <div class="cal-detail-head">
+        <strong class="cal-day-title" id="calDayTitle">12월 10일 (목)</strong>
+        <button class="cal-add" id="calAddBtn" type="button">＋ 일정 추가</button>
+      </div>
+      <div class="cal-events" id="calEvents"></div>
+    </div>
+    <form class="cal-form" id="calForm" hidden>
+      <div class="cf-row">
+        <input class="cf-title" id="calTitleInput" type="text" maxlength="60" placeholder="일정 이름 (예: 슬아 생일)" autocomplete="off">
+      </div>
+      <div class="cf-row cf-split">
+        <input class="cf-date" id="calDateInput" type="date" aria-label="날짜">
+        <input class="cf-time" id="calTimeInput" type="time" aria-label="시간">
+        <label class="cf-allday"><input id="calAllDayInput" type="checkbox"> 종일</label>
+      </div>
+      <div class="cf-actions">
+        <button type="button" class="cf-cancel" id="calFormCancel">취소</button>
+        <button type="submit" class="cf-save" id="calFormSave">저장</button>
+      </div>
+    </form>
+  </section>
+
+
+  <!-- ⚙️ 채팅방 설정 -->
+  <div class="set-backdrop" id="setBackdrop" hidden></div>
+  <section class="set-sheet" id="setSheet" aria-labelledby="setTitle" hidden>
+    <div class="set-head">
+      <button class="set-back" id="setClose" type="button" aria-label="설정 닫기">‹</button>
+      <h2 class="set-title" id="setTitle">채팅방 설정</h2>
+      <span class="set-badge" aria-hidden="true">⚙️</span>
+    </div>
+
+    <section class="set-card">
+      <h3 class="set-card-title">채팅방 설정</h3>
+
+      <div class="set-group">
+        <div class="set-label">글자 크기 <span class="set-value" id="fsValue">보통 · 13.5px</span></div>
+        <div class="fs-opts" id="fsOpts">
+          <button class="fs-opt" type="button" data-size="10.5">아주 작게<span class="fs-px">10.5px</span></button>
+          <button class="fs-opt" type="button" data-size="11.5">더 작게<span class="fs-px">11.5px</span></button>
+          <button class="fs-opt" type="button" data-size="12.5">작게<span class="fs-px">12.5px</span></button>
+          <button class="fs-opt active" type="button" data-size="13.5">보통<span class="fs-px">13.5px</span></button>
+          <button class="fs-opt" type="button" data-size="15">크게<span class="fs-px">15px</span></button>
+          <button class="fs-opt" type="button" data-size="17">아주 크게<span class="fs-px">17px</span></button>
+        </div>
+        <input class="set-slider" id="fsSlider" type="range" min="10" max="18" step="0.5" value="13.5" aria-label="글자 크기 자세히 조절">
+        <div class="set-preview" id="fsPreview">노이님, 이 크기로 보여요. 말풍선 글자 크기를 여기서 바로 조절할 수 있어요 🥒</div>
+      </div>
+
+
+      <div class="set-group">
+        <div class="set-label">글꼴 <span class="set-value" id="fontValue">기본 깔끔체</span></div>
+        <div class="font-row" id="fontRow">
+          <button class="font-opt active" type="button" data-font="system">기본 깔끔체 가나다</button>
+          <button class="font-opt" type="button" data-font="gowun-dodum">동글 고운돋움 가나다</button>
+          <button class="font-opt" type="button" data-font="gaegu">아기자기 개구체 가나다</button>
+          <button class="font-opt" type="button" data-font="gamja">감성 손글씨 가나다</button>
+          <button class="font-opt" type="button" data-font="gowun-batang">따뜻한 고운바탕 가나다</button>
+          <button class="font-opt" type="button" data-font="nanum-round">둥근 나눔라운드 가나다</button>
+          <button class="font-opt" type="button" data-font="omyu-pretty">오뮤 다예쁨체 가나다</button>
+          <button class="font-opt" type="button" data-font="wooju">둥근 우주체 가나다</button>
+          <button class="font-opt" type="button" data-font="suite">부드러운 스위트체 가나다</button>
+          <button class="font-opt" type="button" data-font="pretendard">깔끔 프리텐다드 가나다</button>
+          <button class="font-opt" type="button" data-font="poor-story">서툰 손글씨 가나다</button>
+          <button class="font-opt" type="button" data-font="gounbam">여린 고운밤체 가나다</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label">배경 테마 <span class="set-value" id="thValue">크림 다꾸</span></div>
+        <div class="th-row" id="thRow">
+          <button class="th-swatch active" type="button" data-theme="cream"><i></i>크림</button>
+          <button class="th-swatch" type="button" data-theme="vanilla"><i></i>바닐라</button>
+          <button class="th-swatch" type="button" data-theme="butter"><i></i>버터</button>
+          <button class="th-swatch" type="button" data-theme="pistachio"><i></i>피스타치오</button>
+          <button class="th-swatch" type="button" data-theme="sage"><i></i>세이지</button>
+          <button class="th-swatch" type="button" data-theme="mint"><i></i>민트</button>
+          <button class="th-swatch" type="button" data-theme="sky"><i></i>하늘</button>
+          <button class="th-swatch" type="button" data-theme="soda"><i></i>소다</button>
+          <button class="th-swatch" type="button" data-theme="periwinkle"><i></i>페리윙클</button>
+          <button class="th-swatch" type="button" data-theme="lavender"><i></i>라벤더</button>
+          <button class="th-swatch" type="button" data-theme="milktea"><i></i>밀크티</button>
+          <button class="th-swatch" type="button" data-theme="peach"><i></i>살구</button>
+          <button class="th-swatch" type="button" data-theme="cloud"><i></i>구름</button>
+          <button class="th-swatch" type="button" data-theme="lemon"><i></i>레몬</button>
+          <button class="th-swatch" type="button" data-theme="aqua"><i></i>아쿠아</button>
+        </div>
+        <div class="set-actions">
+          <button class="set-btn" id="setPhotoBtn" type="button">🖼️ 내 사진 배경</button>
+          <button class="set-btn" id="setPhotoReset" type="button">배경 초기화</button>
+        </div>
+        <input type="file" id="setPhotoInput" class="file-input" accept="image/*" aria-label="배경 사진 고르기">
+        <p class="set-hint">배경 사진과 글자 크기는 이 기기에만 저장돼요. 글자는 10.5px까지 작게 맞출 수 있고, 입력창만은 아이폰 자동 확대를 막으려고 16px로 고정돼 있어요.</p>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label">🔒 암호 잠금 <span class="set-value" id="lockStateValue">꺼짐</span></div>
+        <div class="lock-row">
+          <button class="lock-toggle" id="lockToggle" type="button" role="switch" aria-checked="false" aria-label="암호 잠금"><span class="lock-knob"></span></button>
+          <button class="set-btn lock-change" id="lockChangeBtn" type="button" disabled>암호 변경</button>
+        </div>
+        <p class="set-hint" id="lockHint">켜 두면 앱을 열 때(그리고 30초 넘게 다른 앱에 다녀오면) 4자리 숫자 암호를 먼저 물어봐요. 암호는 SHA-256 해시로 이 기기에만 저장되고 서버로 보내지 않아요. 대화 내용 자체를 암호화하는 건 아니에요.</p>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <h3 class="set-card-title">채팅방 데이터</h3>
+      <div class="set-stat"><span>대화</span><b id="setMsgCount">0건</b></div>
+      <div class="set-stat"><span>사진 · 영상</span><b id="setMediaCount">0개</b></div>
+      <div class="set-stat"><span>안건</span><b id="setAgendaCount">0개</b></div>
+
+      <div class="set-actions">
+        <button class="set-btn primary" id="setExportBtn" type="button">📄 대화 내보내기</button>
+        <button class="set-btn" id="setCleanBtn" type="button">🧹 첨부 정리</button>
+      </div>
+      <div class="set-actions">
+        <button class="set-btn" id="setOldBtn" type="button">🗓️ 30일 지난 대화 지우기</button>
+      </div>
+      <p class="set-hint" id="setDataHint">첨부 정리는 어디에도 안 붙은 사진·영상 파일만 지워요. 30일 지난 대화는 확인을 받고 지웁니다.</p>
+    </section>
+
+
+    <section class="set-card">
+      <h3 class="set-card-title">비서 멤버 관리</h3>
+      <div class="mem-list" id="memList"></div>
+      <div class="set-actions">
+        <button class="set-btn primary" id="addMemberBtn" type="button">＋ 새 비서 초대하기</button>
+      </div>
+
+      <form class="mem-form" id="memForm" hidden>
+        <div class="mem-row2">
+          <input id="memNick" type="text" maxlength="12" placeholder="닉네임 (예: 큐이)" autocomplete="off">
+          <input id="memService" type="text" maxlength="12" placeholder="서비스명 (예: Cue)" autocomplete="off">
+        </div>
+        <textarea id="memPersona" rows="2" maxlength="600" placeholder="성격·담당 역할 (예: 꼼꼼한 리서치 담당, 근거를 한 줄 붙임)"></textarea>
+        <div class="mem-label">아바타</div>
+        <div class="emoji-row" id="memEmojiRow">
+          <button type="button" class="emoji-opt active" data-emoji="🤖">🤖</button>
+          <button type="button" class="emoji-opt" data-emoji="🐰">🐰</button>
+          <button type="button" class="emoji-opt" data-emoji="🦊">🦊</button>
+          <button type="button" class="emoji-opt" data-emoji="🐼">🐼</button>
+          <button type="button" class="emoji-opt" data-emoji="🐧">🐧</button>
+          <button type="button" class="emoji-opt" data-emoji="🐸">🐸</button>
+          <button type="button" class="emoji-opt" data-emoji="🦄">🦄</button>
+          <button type="button" class="emoji-opt" data-emoji="🐙">🐙</button>
+        </div>
+        <div class="mem-label">파스텔 색</div>
+        <div class="tone-row" id="memToneRow">
+          <button type="button" class="tone-opt mint active" data-tone="mint">민트</button>
+          <button type="button" class="tone-opt lavender" data-tone="lavender">라벤더</button>
+          <button type="button" class="tone-opt sky" data-tone="sky">하늘</button>
+          <button type="button" class="tone-opt peach" data-tone="peach">살구</button>
+          <button type="button" class="tone-opt lemon" data-tone="lemon">레몬</button>
+          <button type="button" class="tone-opt rose" data-tone="rose">로즈</button>
+        </div>
+        <div class="mem-label">연결 방식</div>
+        <div class="prov-row" id="memProvRow">
+          <button type="button" class="prov-opt active" data-prov="gemini">공용 Gemini</button>
+          <button type="button" class="prov-opt" data-prov="openai">OpenAI 키</button>
+          <button type="button" class="prov-opt" data-prov="anthropic">Anthropic 키</button>
+        </div>
+        <input id="memKey" type="password" autocomplete="off" spellcheck="false" placeholder="별도 API 키 (공용 Gemini면 비워도 돼요)">
+        <div class="cf-actions">
+          <button type="button" class="cf-cancel" id="memCancel">취소</button>
+          <button type="submit" class="cf-save" id="memSave">초대하기</button>
+        </div>
+      </form>
+      <p class="set-hint">토글을 끄면 그 비서는 잠시 쉬어요(새 채팅·@호출에서 빠짐). 초대한 비서는 채팅·대화상대 목록에도 바로 나타나요.</p>
+    </section>
+
+    <section class="set-card">
+      <h3 class="set-card-title">AI</h3>
+      <div class="set-actions">
+        <button class="set-btn" id="setKeyBtn" type="button">🔑 Gemini 키 관리</button>
+        <button class="set-btn" id="setCalBtn" type="button">📅 일정 달력 열기</button>
+      </div>
+    </section>
+
+    <p class="set-hint" style="text-align:center">비서톡 · 2026.12.10 시작</p>
+  </section>
+
+  <!-- 새 안건(보조) -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="sheetTitle">새 안건 올리기</h2>
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="닫기">✕</button>
+      </div>
+
+      <form id="composerForm">
+        <div class="field">
+          <span class="field-label">종류</span>
+          <div class="mode-tabs" role="tablist">
+            <button type="button" class="mode-btn active" data-mode="agenda" role="tab" aria-selected="true">📌 안건</button>
+            <button type="button" class="mode-btn" data-mode="message" role="tab" aria-selected="false">💬 대화</button>
+          </div>
+        </div>
+
+        <div class="field" id="titleField">
+          <label class="field-label" for="agendaTitle">안건 제목</label>
+          <input id="agendaTitle" type="text" maxlength="120" placeholder="예: 강릉 숙소 최종 확인" enterkeyhint="next" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="agendaBody" id="bodyLabel">내용 <span class="opt">(선택)</span></label>
+          <textarea id="agendaBody" rows="4" maxlength="4000" placeholder="안건에 대해 남길 말을 적어 주세요."></textarea>
+        </div>
+
+        <p class="sheet-hint">안건은 구분선으로, 대화는 말풍선으로 남아요.</p>
+
+        <div class="sheet-actions">
+          <button class="btn-ghost" id="cancelBtn" type="button">취소</button>
+          <button class="btn-primary" id="submitBtn" type="submit">올리기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Gemini 키 설정 -->
+  <div class="sheet-backdrop" id="keyBackdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="keyTitle">🔑 Gemini 키 설정</h2>
+        <button class="sheet-close" id="keyClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <p class="key-status" id="keyStatus">확인하는 중…</p>
+      <form id="keyForm">
+        <div class="field">
+          <label class="field-label" for="keyInput">Gemini API 키</label>
+          <input id="keyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza... 또는 AQ....">
+        </div>
+        <p class="sheet-hint">aistudio.google.com 에서 카드 없이 무료로 발급받아 붙여 넣으면 돼요. 키는 이 회의실의 D1에만 저장되고, 화면에는 끝 4자리만 보여요.</p>
+        <div class="sheet-actions">
+          <button class="btn-ghost" id="keyDeleteBtn" type="button">키 해제</button>
+          <button class="btn-primary" id="keySaveBtn" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 🔒 암호 설정·확인 (4자리 키패드) -->
+  <div class="lock-setup" id="lockSetup" hidden>
+    <div class="lock-card setup" role="dialog" aria-modal="true" aria-labelledby="lockSetupTitle">
+      <button class="lock-setup-close" id="lockSetupCancel" type="button" aria-label="닫기">✕</button>
+      <h2 class="lock-app" id="lockSetupTitle">암호 잠금</h2>
+      <p class="lock-sub" id="lockSetupSub">새 4자리 암호를 입력해 주세요</p>
+      <div class="lock-dots" id="lockSetupDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="lock-msg" id="lockSetupMsg" role="status" aria-live="polite"></p>
+      <div class="lock-pad" id="lockSetupPad">
+        <button class="lock-key" type="button" data-key="1" aria-label="1">1</button>
+        <button class="lock-key" type="button" data-key="2" aria-label="2">2</button>
+        <button class="lock-key" type="button" data-key="3" aria-label="3">3</button>
+        <button class="lock-key" type="button" data-key="4" aria-label="4">4</button>
+        <button class="lock-key" type="button" data-key="5" aria-label="5">5</button>
+        <button class="lock-key" type="button" data-key="6" aria-label="6">6</button>
+        <button class="lock-key" type="button" data-key="7" aria-label="7">7</button>
+        <button class="lock-key" type="button" data-key="8" aria-label="8">8</button>
+        <button class="lock-key" type="button" data-key="9" aria-label="9">9</button>
+        <span class="lock-key ghost" aria-hidden="true"></span>
+        <button class="lock-key" type="button" data-key="0" aria-label="0">0</button>
+        <button class="lock-key del" type="button" data-key="del" aria-label="지우기">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏡 방 관리 — 왼쪽 위 방 그림(🏡)을 누르면 열린다. 기본방 초기화 · 에이전트 방 주제별 삭제 -->
+  <div class="rm-backdrop" id="roomMenuBackdrop" hidden></div>
+  <section class="rm-sheet" id="roomMenu" role="dialog" aria-modal="true" aria-labelledby="roomMenuTitle" hidden>
+    <div class="rm-head">
+      <span class="rm-head-badge" aria-hidden="true">🏡</span>
+      <div class="rm-head-text">
+        <h2 class="rm-title" id="roomMenuTitle">방 관리</h2>
+        <span class="rm-sub">대화를 비우거나 회의 주제를 골라 지워요</span>
+      </div>
+      <button class="rm-close" id="roomMenuClose" type="button" aria-label="방 관리 닫기">✕</button>
+    </div>
+
+    <!-- 💬 비서톡 기본방 -->
+    <section class="rm-card" id="rmChatCard">
+      <div class="rm-card-head">
+        <h3 class="rm-card-title">💬 비서톡</h3>
+        <span class="rm-now" id="rmChatNow" hidden>지금 이 방</span>
+      </div>
+      <p class="rm-card-desc" id="rmChatDesc">말풍선 0건 · 안건 0개</p>
+      <button class="rm-action select" id="rmSelectChat" type="button">☑️ 말풍선 선택 삭제</button>
+      <button class="rm-action danger" id="rmClearChat" type="button">🧹 대화 전체 초기화</button>
+      <div class="rm-confirm" id="rmClearChatConfirm" hidden>
+        <p class="rm-confirm-text">비서톡의 말풍선과 안건을 <b>모두</b> 지워요. 되돌릴 수 없어요.<br>멤버·일정·설정은 그대로 남아요.</p>
+        <div class="rm-confirm-row">
+          <button class="rm-btn ghost" type="button" data-rmcancel="chat">취소</button>
+          <button class="rm-btn yes" type="button" id="rmClearChatYes">정말 지우기</button>
+        </div>
+      </div>
+      <p class="rm-hint">말풍선을 골라 지우려면 <b>말풍선 선택 삭제</b>, 전부 지우려면 아래 버튼을 눌러요. 고른 것은 🗑️ 휴지통으로 가요. 사진 파일은 ⚙️ 채팅방 설정 → 첨부 정리로 따로 지워요.</p>
+    </section>
+
+    <!-- 🤝 에이전트 방 -->
+    <section class="rm-card" id="rmAgentCard">
+      <div class="rm-card-head">
+        <h3 class="rm-card-title">🤝 에이전트 방</h3>
+        <span class="rm-now" id="rmAgentNow" hidden>지금 이 방</span>
+        <button class="rm-refresh" id="rmAgentRefresh" type="button" aria-label="주제 목록 새로고침" title="새로고침">↻</button>
+      </div>
+      <p class="rm-card-desc" id="rmAgentDesc">회의 주제를 불러오는 중…</p>
+      <div class="rm-meetings" id="rmMeetings"></div>
+      <button class="rm-action select" id="rmSelectAgent" type="button">☑️ 말풍선 선택 삭제</button>
+      <button class="rm-action danger" id="rmClearAgent" type="button">🧹 에이전트 방 전체 비우기</button>
+      <div class="rm-confirm" id="rmClearAgentConfirm" hidden>
+        <p class="rm-confirm-text">에이전트 방의 회의를 <b>전부</b> 지워요. 진행 중인 회의도 멈춰요.</p>
+        <div class="rm-confirm-row">
+          <button class="rm-btn ghost" type="button" data-rmcancel="agent">취소</button>
+          <button class="rm-btn yes" type="button" id="rmClearAgentYes">정말 비우기</button>
+        </div>
+      </div>
+      <p class="rm-hint">주제 하나를 지우면 그 회의의 턴이 모두 사라지고 더 진행되지 않아요. 지운 주제는 🗑️ 휴지통에서 되살릴 수 있어요. 말풍선 몇 개만 골라 지울 때는 <b>말풍선 선택 삭제</b>를 눌러요.</p>
+    </section>
+
+    <!-- 🗑️ 휴지통 — 지운 대화·회의가 여기 담긴다. ↩️ 복원 / 영구 삭제 -->
+    <section class="rm-card" id="rmTrashCard">
+      <div class="rm-card-head">
+        <h3 class="rm-card-title">🗑️ 휴지통</h3>
+        <span class="rm-trash-badge" id="rmTrashBadge" hidden>0</span>
+        <button class="rm-refresh" id="rmTrashRefresh" type="button" aria-label="휴지통 새로고침" title="새로고침">↻</button>
+      </div>
+      <p class="rm-card-desc" id="rmTrashDesc">휴지통이 비어 있어요</p>
+      <div class="rm-trash-list" id="rmTrashList"></div>
+      <button class="rm-action danger" id="rmEmptyTrash" type="button">🗑️ 휴지통 비우기</button>
+      <div class="rm-confirm" id="rmEmptyTrashConfirm" hidden>
+        <p class="rm-confirm-text">휴지통에 담긴 항목을 <b>전부</b> DB 에서 완전히 지워요. 되돌릴 수 없어요.</p>
+        <div class="rm-confirm-row">
+          <button class="rm-btn ghost" type="button" data-rmcancel="trash">취소</button>
+          <button class="rm-btn yes" type="button" id="rmEmptyTrashYes">정말 비우기</button>
+        </div>
+      </div>
+      <p class="rm-hint">지운 대화·회의는 바로 사라지지 않고 여기 담겨요. ↩️ 복원을 누르면 원래 방으로 돌아가요.</p>
+    </section>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- 사진·영상 크게 보기 -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lb-close" id="lightboxClose" type="button" aria-label="닫기">✕</button>
+    <div class="lb-body" id="lightboxBody"></div>
+  </div>
+  <noscript><p style="padding:24px;color:#3b332a">자바스크립트를 켜야 회의실이 열립니다.</p></noscript>
+  <script src="/app.js?v=32" defer></script>
+</body>
+</html>
